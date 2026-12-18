@@ -91,7 +91,7 @@ class MenuSeeder extends Seeder
             'permission_name' => 'laporan.index',
             'is_active' => true,
             'order' => 4,
-            'roles' => 'superadmin,admin,operator',
+            'roles' => 'superadmin,admin,pengguna',
         ]);
 
         Menu::create([
@@ -101,7 +101,7 @@ class MenuSeeder extends Seeder
             'permission_name' => 'laporan.index',
             'is_active' => true,
             'order' => 1,
-            'roles' => 'superadmin,admin,operator',
+            'roles' => 'superadmin,admin,pengguna',
         ]);
 
         Menu::create([
@@ -111,7 +111,7 @@ class MenuSeeder extends Seeder
             'permission_name' => 'laporan.statistik',
             'is_active' => true,
             'order' => 2,
-            'roles' => 'superadmin,admin,operator',
+            'roles' => 'superadmin,admin,pengguna',
         ]);
 
         // 5. Settings
@@ -140,7 +140,7 @@ class MenuSeeder extends Seeder
             'permission_name' => 'settings.roles.index',
             'is_active' => true,
             'order' => 2,
-            'roles' => 'superadmin,admin',
+            'roles' => 'superadmin',
         ]);
 
         Menu::create([

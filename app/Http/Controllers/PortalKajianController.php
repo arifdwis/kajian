@@ -9,25 +9,27 @@ use App\Models\DownloadLog;
 use App\Models\Bidang;
 use App\Models\JenisKajian;
 use App\Models\Tahun;
-use App\Models\Keyword;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
 
 class PortalKajianController extends Controller
 {
-    /**
-     * Display a list of published kajians
-     */
     public function index(Request $request)
     {
         $query = Kajian::with(['bidang', 'jenisKajian', 'tahun', 'keywords', 'files'])
             ->where('status', 'published');
 
-        // Search & Filters
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where('judul', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('judul', 'like', "%{$search}%")
+                  ->orWhere('ringkasan', 'like', "%{$search}%")
+                  ->orWhere('temuan', 'like', "%{$search}%")
+                  ->orWhere('rekomendasi', 'like', "%{$search}%")
+                  ->orWhere('penanggung_jawab', 'like', "%{$search}%")
+                  ->orWhere('lokasi', 'like', "%{$search}%");
+            });
         }
 
         if ($request->filled('bidang_id')) {
@@ -42,7 +44,6 @@ class PortalKajianController extends Controller
             $query->where('tahun_id', $request->tahun_id);
         }
 
-        // Sorting
         $sort = $request->input('sort', 'terbaru');
         if ($sort === 'populer') {
             $query->orderBy('download_count', 'desc')->orderBy('view_count', 'desc');
@@ -63,9 +64,6 @@ class PortalKajianController extends Controller
         ]);
     }
 
-    /**
-     * Display detail of a published kajian by slug
-     */
     public function show(Request $request, $slug)
     {
         $kajian = Kajian::with(['bidang', 'jenisKajian', 'tahun', 'keywords', 'files', 'galleries', 'versions'])
@@ -73,7 +71,6 @@ class PortalKajianController extends Controller
             ->where('status', 'published')
             ->firstOrFail();
 
-        // Increment view count and record view log
         $kajian->increment('view_count');
         ViewLog::create([
             'user_id' => auth()->id(),
@@ -82,11 +79,10 @@ class PortalKajianController extends Controller
             'user_agent' => $request->userAgent(),
         ]);
 
-        // Get related publications (recommendations based on same bidang or same jenis)
         $related = Kajian::with(['bidang', 'jenisKajian', 'tahun'])
             ->where('id', '!=', $kajian->id)
             ->where('status', 'published')
-            ->where(function($q) use ($kajian) {
+            ->where(function ($q) use ($kajian) {
                 $q->where('bidang_id', $kajian->bidang_id)
                   ->orWhere('jenis_id', $kajian->jenis_id);
             })
@@ -99,16 +95,12 @@ class PortalKajianController extends Controller
         ]);
     }
 
-    /**
-     * Track and download document attachments
-     */
     public function download(Request $request, $slug)
     {
         $kajian = Kajian::where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();
 
-        // Resolve file attachment via file_uuid, file_id, or default PDF
         if ($request->filled('file_uuid')) {
             $file = KajianFile::where('uuid', $request->file_uuid)
                 ->where('kajian_id', $kajian->id)
@@ -120,18 +112,22 @@ class PortalKajianController extends Controller
         } else {
             $file = KajianFile::where('kajian_id', $kajian->id)
                 ->where('tipe', 'pdf')
-                ->first();
-
-            if (!$file) {
-                $file = KajianFile::where('kajian_id', $kajian->id)->first();
-            }
+                ->first() ?? KajianFile::where('kajian_id', $kajian->id)->first();
 
             if (!$file) {
                 abort(404, 'Tidak ada berkas untuk diunduh.');
             }
         }
 
-        // Increment download count and record log
+        if ($file->is_public === false && !auth()->check()) {
+            abort(403, 'Berkas ini bersifat terbatas. Silakan login terlebih dahulu untuk mengunduh.');
+        }
+
+        $disk = $this->resolveStorageDisk($file->file_path);
+        if (!$disk) {
+            abort(404, 'Berkas dokumen tidak ditemukan di penyimpanan server.');
+        }
+
         $kajian->increment('download_count');
         DownloadLog::create([
             'user_id' => auth()->id(),
@@ -140,19 +136,15 @@ class PortalKajianController extends Controller
             'user_agent' => $request->userAgent(),
         ]);
 
-        return Storage::disk('s3')->download($file->file_path, $file->file_name);
+        return Storage::disk($disk)->download($file->file_path, $file->file_name);
     }
 
-    /**
-     * Preview PDF document inline in browser
-     */
     public function preview(Request $request, $slug)
     {
         $kajian = Kajian::where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();
 
-        // Resolve file attachment via file_uuid, file_id, or default PDF
         if ($request->filled('file_uuid')) {
             $file = KajianFile::where('uuid', $request->file_uuid)
                 ->where('kajian_id', $kajian->id)
@@ -164,18 +156,22 @@ class PortalKajianController extends Controller
         } else {
             $file = KajianFile::where('kajian_id', $kajian->id)
                 ->where('tipe', 'pdf')
-                ->first();
-
-            if (!$file) {
-                $file = KajianFile::where('kajian_id', $kajian->id)->first();
-            }
+                ->first() ?? KajianFile::where('kajian_id', $kajian->id)->first();
 
             if (!$file) {
                 abort(404, 'Tidak ada berkas untuk dibaca.');
             }
         }
 
-        // Increment view count for inline reading
+        if ($file->is_public === false && !auth()->check()) {
+            return redirect()->route('login')->with('warning', 'Berkas ini bersifat terbatas. Silakan login terlebih dahulu untuk membaca.');
+        }
+
+        $disk = $this->resolveStorageDisk($file->file_path);
+        if (!$disk) {
+            abort(404, 'Berkas dokumen tidak ditemukan di penyimpanan server.');
+        }
+
         $kajian->increment('view_count');
         ViewLog::create([
             'user_id' => auth()->id(),
@@ -184,9 +180,26 @@ class PortalKajianController extends Controller
             'user_agent' => $request->userAgent(),
         ]);
 
-        return Storage::disk('s3')->response($file->file_path, $file->file_name, [
+        return Storage::disk($disk)->response($file->file_path, $file->file_name, [
             'Content-Type' => $file->mime_type ?? 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . $file->file_name . '"'
         ]);
+    }
+
+    protected function resolveStorageDisk(string $filePath): ?string
+    {
+        if (Storage::disk('public')->exists($filePath)) {
+            return 'public';
+        }
+
+        try {
+            if (Storage::disk('s3')->exists($filePath)) {
+                return 's3';
+            }
+        } catch (\Throwable $e) {
+            // S3 unavailable
+        }
+
+        return null;
     }
 }

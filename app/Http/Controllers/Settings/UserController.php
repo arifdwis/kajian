@@ -20,15 +20,26 @@ class UserController extends Controller
         $query = User::with(['roles']);
 
         if ($request->filled('search')) {
-            $query->where('name', 'like', "%{$request->search}%")
-                  ->orWhere('email', 'like', "%{$request->search}%");
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
         }
 
-        $users = $query->paginate(10)->withQueryString();
+        if ($request->input('bidang_status') === 'unassigned') {
+            $query->whereNull('id_opd');
+        } elseif ($request->input('bidang_status') === 'assigned') {
+            $query->whereNotNull('id_opd');
+        }
+
+        $unassignedCount = User::whereNull('id_opd')->count();
+        $users = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
 
         return Inertia::render('Backend/Settings/Users/Index', [
             'users' => $users,
             'filters' => $request->all(),
+            'unassignedCount' => $unassignedCount,
         ]);
     }
 
@@ -113,7 +124,7 @@ class UserController extends Controller
         $this->authorizePermission('settings.users.destroy');
 
         $user = User::findOrFail($id);
-        
+
         if ($user->id === auth()->id()) {
             return redirect()->back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }

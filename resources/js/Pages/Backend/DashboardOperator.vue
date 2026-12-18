@@ -100,18 +100,22 @@ const doughnutChartOptions = {
  
  <AuthenticatedLayout>
  <div class="space-y-8">
- <!-- Top Welcome banner -->
- <div class="relative overflow-hidden rounded-card p-8" style="background: linear-gradient(135deg, #6B46C1 0%, #4C51BF 100%);">
-  <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full blur-2xl" style="background: rgba(255,255,255,0.08);"></div>
-  <div class="absolute right-20 bottom-0 w-32 h-32 rounded-full blur-xl" style="background: rgba(255,255,255,0.06);"></div>
-  <div class="relative z-10 max-w-xl">
-  <span class="font-bold text-xs uppercase tracking-wider px-3 py-1 rounded-full" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25);">
+ <!-- Top Welcome Header (Clean White) -->
+ <div class="rounded-xl p-6 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+  <div>
+  <span class="font-bold text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border" style="background-color: var(--color-paper-2); color: var(--color-accent); border-color: var(--color-rule);">
    Operator Bidang
   </span>
-  <h2 class="text-2xl font-bold mt-4 text-white">Selamat Datang, {{ user.name }}</h2>
-  <p class="text-sm mt-2 leading-relaxed" style="color: rgba(255,255,255,0.85);">
+  <h2 class="text-xl font-bold mt-2 text-gray-900 dark:text-white">Selamat Datang, {{ user.name }}</h2>
+  <p class="text-xs mt-1 text-gray-500 dark:text-gray-400">
    Kelola draf, usulan kajian baru, lampiran, dan publikasi penelitian khusus untuk Bidang Anda.
   </p>
+  </div>
+  <div class="flex flex-wrap gap-2 shrink-0">
+   <Link :href="route('kajian.create')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-bold text-xs transition-opacity hover:opacity-90" style="background-color: var(--color-accent); color: var(--color-accent-ink);">
+    <Icon icon="solar:add-circle-bold" class="w-4 h-4" />
+    Tambah Kajian
+   </Link>
   </div>
  </div>
 

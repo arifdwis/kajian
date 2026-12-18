@@ -3,8 +3,8 @@
 namespace App\Observers;
 
 use App\Models\Kajian;
-use App\Models\Notifikasi;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\Cache;
 
 class KajianObserver
@@ -77,18 +77,15 @@ class KajianObserver
     }
 
     /**
-     * Helper to create simple notification for a user
+     * Helper to create notification for a user (safely skips null user IDs)
      */
-    protected function createNotification(int $userId, string $title, string $message, int $kajianId): void
+    protected function createNotification(?int $userId, string $title, string $message, int $kajianId): void
     {
-        Notifikasi::create([
-            'id_user' => $userId,
-            'from_user_id' => auth()->id(),
-            'id_kajian' => $kajianId,
-            'title' => $title,
-            'message' => $message,
-            'type' => 'status',
-        ]);
+        if (!$userId) {
+            return;
+        }
+
+        app(NotificationService::class)->send($userId, $title, $message, $kajianId);
     }
 
     /**
@@ -96,19 +93,13 @@ class KajianObserver
      */
     protected function createNotificationToRole(string $roleSlug, string $title, string $message, int $kajianId): void
     {
-        $users = User::whereHas('roles', function($q) use ($roleSlug) {
+        $users = User::whereHas('roles', function ($q) use ($roleSlug) {
             $q->where('slug', $roleSlug);
         })->get();
 
+        $service = app(NotificationService::class);
         foreach ($users as $user) {
-            Notifikasi::create([
-                'id_user' => $user->id,
-                'from_user_id' => auth()->id(),
-                'id_kajian' => $kajianId,
-                'title' => $title,
-                'message' => $message,
-                'type' => 'status',
-            ]);
+            $service->send($user->id, $title, $message, $kajianId);
         }
     }
 }

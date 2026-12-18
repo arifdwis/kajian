@@ -76,7 +76,44 @@ class User extends Authenticatable
         if ($this->photo) {
             return asset('storage/' . $this->photo);
         }
-        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&color=7F9CF5&background=EBF4FF';
+        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name ?: 'U') . '&color=546B41&background=EDF3E8';
+    }
+
+    /**
+     * List of human-readable profile fields that are still missing or invalid.
+     */
+    public function missingProfileFields(): array
+    {
+        $missing = [];
+        $name = trim((string) $this->name);
+        $email = trim((string) $this->email);
+
+        if ($name === '' || preg_match('/^\d{8,}$/', $name)) {
+            $missing[] = 'Nama Lengkap';
+        }
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $missing[] = 'Alamat Email valid';
+        }
+
+        if (trim((string) $this->phone) === '') {
+            $missing[] = 'No. Handphone / WA';
+        }
+
+        if (trim((string) $this->address) === '') {
+            $missing[] = 'Alamat Tinggal';
+        }
+
+        if (empty($this->id_opd) && trim((string) $this->institution_name) === '') {
+            $missing[] = 'Asal Instansi / OPD';
+        }
+
+        return $missing;
+    }
+
+    public function isProfileComplete(): bool
+    {
+        return empty($this->missingProfileFields());
     }
 
     public function roles()
@@ -123,7 +160,6 @@ class User extends Authenticatable
 
     public function hasPermission($permission): bool
     {
-        // Superadmin bypass
         if ($this->hasRole('superadmin')) {
             return true;
         }

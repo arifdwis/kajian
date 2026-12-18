@@ -29,9 +29,13 @@ const form = useForm({
  latar_belakang: props.kajian.latar_belakang || '',
  metodologi: props.kajian.metodologi || '',
  lokasi: props.kajian.lokasi || '',
- tanggal: props.kajian.tanggal ? props.kajian.tanggal.substring(0, 10) : '',
+ tanggal_mulai: props.kajian.tanggal_mulai ? props.kajian.tanggal_mulai.substring(0, 10) : '',
+ tanggal_selesai: props.kajian.tanggal_selesai
+  ? props.kajian.tanggal_selesai.substring(0, 10)
+  : (props.kajian.tanggal ? props.kajian.tanggal.substring(0, 10) : ''),
  penanggung_jawab: props.kajian.penanggung_jawab || '',
  koordinator: props.kajian.koordinator || '',
+ tim: Array.isArray(props.kajian.tim) ? [...props.kajian.tim] : [],
  mitra: props.kajian.mitra || '',
  temuan: props.kajian.temuan || '',
  rekomendasi: props.kajian.rekomendasi || '',
@@ -39,10 +43,24 @@ const form = useForm({
  status: props.kajian.status || 'draft',
  keywords: [],
  file_pdf: null,
+ file_ringkasan_eksekutif: null,
  file_presentasi: null,
  file_cover: null,
  changes_summary: '',
 });
+
+const newTimMember = ref('');
+const addTimMember = () => {
+ const nama = newTimMember.value.trim();
+ if (!nama) return;
+ if (!form.tim.includes(nama)) {
+  form.tim.push(nama);
+ }
+ newTimMember.value = '';
+};
+const removeTimMember = (idx) => {
+ form.tim.splice(idx, 1);
+};
 
 onMounted(() => {
  if (props.kajian.keywords) {
@@ -72,6 +90,11 @@ const validateStep = (step) => {
   if (!form.bidang_id) stepErrors.value.bidang_id = 'Bidang wajib dipilih.';
   if (!form.jenis_id) stepErrors.value.jenis_id = 'Jenis kajian wajib dipilih.';
  }
+ if (step === 3) {
+  if (form.tanggal_mulai && form.tanggal_selesai && form.tanggal_selesai < form.tanggal_mulai) {
+   stepErrors.value.tanggal_selesai = 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+  }
+ }
  if (step === 7) {
   if (!form.changes_summary) stepErrors.value.changes_summary = 'Ringkasan perubahan wajib diisi.';
  }
@@ -80,7 +103,7 @@ const validateStep = (step) => {
 
 const nextStep = () => {
  if (!validateStep(currentStep.value)) {
-  toast.warning('Harap lengkapi field yang wajib diisi.');
+  toast.warning('Harap periksa field yang wajib diisi.');
   return;
  }
  if (currentStep.value < totalSteps) currentStep.value++;
@@ -95,16 +118,23 @@ const goToStep = (step) => {
 };
 
 const handleFileChange = (e, field) => {
- form[field] = e.target.files[0];
+ form[field] = e.target.files[0] || null;
 };
 
 const getFileUrl = (type) => {
  if (!props.kajian.files) return null;
  const file = props.kajian.files.find(f => f.tipe === type);
- return file ? `/storage/${file.file_path}` : null;
+ return file ? (file.file_url || `/storage/${file.file_path}`) : null;
 };
 
 const submit = () => {
+ if (!validateStep(1) || !validateStep(3) || !validateStep(7)) {
+  toast.warning('Harap periksa kembali field yang wajib diisi.');
+  return;
+ }
+ if (newTimMember.value.trim()) {
+  addTimMember();
+ }
  form.post(route('kajian.update', props.kajian.uuid), {
   onError: (errors) => {
    Object.values(errors).forEach(err => toast.error(err));
@@ -134,7 +164,7 @@ const submit = () => {
   <!-- Stepper -->
   <div class="flex items-center justify-between mt-4">
    <template v-for="(step, index) in steps" :key="index">
-   <button @click="goToStep(index + 1)" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg transition-colors duration-150 text-[11px] font-semibold" :class="currentStep === index + 1 ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : currentStep > index + 1 ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700'">
+   <button type="button" @click="goToStep(index + 1)" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg transition-colors duration-150 text-[11px] font-semibold" :class="currentStep === index + 1 ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : currentStep > index + 1 ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700'">
     <span class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0" :class="currentStep === index + 1 ? 'bg-blue-600 text-white' : currentStep > index + 1 ? 'bg-green-500 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-400'">
     <Icon v-if="currentStep > index + 1" icon="solar:check-read-bold" class="w-3 h-3" />
     <span v-else>{{ index + 1 }}</span>
@@ -182,29 +212,49 @@ const submit = () => {
    <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Ringkasan Eksekutif</label><textarea v-model="form.ringkasan" rows="4" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5 focus:ring-2 focus:ring-blue-500/20" /></div>
    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
     <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Tujuan Kajian</label><textarea v-model="form.tujuan" rows="3" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
-    <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Latar Belakang</label><textarea v-model="form.latar_belakang" rows="3" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+    <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Latar Belakang Singkat</label><textarea v-model="form.latar_belakang" rows="3" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
    </div>
-   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Metodologi</label><textarea v-model="form.metodologi" rows="3" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Metodologi Kajian</label><textarea v-model="form.metodologi" rows="3" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
    </div>
   </div>
 
   <!-- Step 3 -->
   <div v-show="currentStep === 3" class="bg-paper dark:bg-gray-800 p-8 rounded-card border border-gray-100 dark:border-gray-700 space-y-6">
-   <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-700 pb-3 flex items-center gap-2"><Icon icon="solar:users-group-two-rounded-bold" class="w-5 h-5 text-blue-500" /> Pelaksanaan & Kemitraan</h4>
+   <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-700 pb-3 flex items-center gap-2"><Icon icon="solar:users-group-two-rounded-bold" class="w-5 h-5 text-blue-500" /> Pelaksanaan & Tim Pelaksana</h4>
    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Lokasi</label><input type="text" v-model="form.lokasi" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
-   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Tanggal</label><input type="date" v-model="form.tanggal" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
-   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Penanggung Jawab</label><input type="text" v-model="form.penanggung_jawab" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
-   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Mitra</label><input type="text" v-model="form.mitra" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div class="md:col-span-2"><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Lokasi Kajian</label><input type="text" v-model="form.lokasi" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Tanggal Mulai</label><input type="date" v-model="form.tanggal_mulai" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div>
+    <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Tanggal Selesai</label>
+    <input type="date" v-model="form.tanggal_selesai" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" :class="stepErrors.tanggal_selesai ? 'border-red-400' : ''" />
+    <span v-if="stepErrors.tanggal_selesai" class="text-[11px] text-red-500 mt-1 block">{{ stepErrors.tanggal_selesai }}</span>
+   </div>
+   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Penanggung Jawab (PJ)</label><input type="text" v-model="form.penanggung_jawab" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Koordinator</label><input type="text" v-model="form.koordinator" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div class="md:col-span-2">
+    <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Anggota Tim Pelaksana</label>
+    <div class="flex gap-2">
+     <input type="text" v-model="newTimMember" @keydown.enter.prevent="addTimMember" class="flex-1 text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" placeholder="Ketik nama anggota lalu tekan Enter atau klik Tambah..." />
+     <button type="button" @click="addTimMember" class="px-4 py-2.5 bg-blue-600 text-white rounded-sm text-xs font-bold hover:bg-blue-700 transition-colors">Tambah</button>
+    </div>
+    <div v-if="form.tim.length > 0" class="flex flex-wrap gap-2 mt-3">
+     <span v-for="(member, idx) in form.tim" :key="idx" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs font-medium border border-blue-200 dark:border-blue-800">
+      {{ member }}
+      <button type="button" @click="removeTimMember(idx)" class="text-blue-500 hover:text-red-500" title="Hapus anggota">&times;</button>
+     </span>
+    </div>
+   </div>
+   <div class="md:col-span-2"><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Mitra Kerja (jika ada)</label><input type="text" v-model="form.mitra" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
    </div>
   </div>
 
   <!-- Step 4 -->
   <div v-show="currentStep === 4" class="bg-paper dark:bg-gray-800 p-8 rounded-card border border-gray-100 dark:border-gray-700 space-y-6">
-   <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-700 pb-3 flex items-center gap-2"><Icon icon="solar:diploma-verified-bold" class="w-5 h-5 text-blue-500" /> Hasil & Rekomendasi</h4>
+   <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-700 pb-3 flex items-center gap-2"><Icon icon="solar:diploma-verified-bold" class="w-5 h-5 text-blue-500" /> Hasil, Rekomendasi & Implikasi</h4>
    <div class="space-y-5">
-   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Temuan Utama</label><textarea v-model="form.temuan" rows="4" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
-   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Rekomendasi Strategis</label><textarea v-model="form.rekomendasi" rows="4" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Hasil Utama / Temuan</label><textarea v-model="form.temuan" rows="4" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Rekomendasi Kebijakan</label><textarea v-model="form.rekomendasi" rows="4" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
+   <div><label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Implikasi terhadap Pembangunan Daerah</label><textarea v-model="form.implikasi" rows="4" class="w-full text-sm rounded-sm border border-gray-200 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2.5" /></div>
    </div>
   </div>
 
@@ -223,25 +273,32 @@ const submit = () => {
   <!-- Step 6 -->
   <div v-show="currentStep === 6" class="bg-paper dark:bg-gray-800 p-8 rounded-card border border-gray-100 dark:border-gray-700 space-y-6">
    <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-700 pb-3 flex items-center gap-2"><Icon icon="solar:upload-bold" class="w-5 h-5 text-blue-500" /> Upload Berkas <span class="text-[10px] font-normal normal-case tracking-normal text-gray-400">(Kosongkan jika tidak diubah)</span></h4>
-   <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
    <div class="p-6 border border-dashed border-gray-200 dark:border-gray-700 rounded-card flex flex-col items-center text-center hover:border-blue-400 hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-colors">
     <div class="w-14 h-14 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center mb-3"><Icon icon="solar:gallery-bold" class="w-7 h-7 text-blue-500" /></div>
     <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Gambar Cover</span>
     <span class="text-[11px] text-gray-400 mt-1">JPG, PNG (Maks 5MB)</span>
     <a v-if="getFileUrl('cover')" :href="getFileUrl('cover')" target="_blank" class="text-[10px] text-blue-500 font-semibold underline mt-2">Lihat File Aktif</a>
-    <label class="mt-3 px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"><Icon icon="solar:upload-minimalistic-bold" class="w-4 h-4 inline-block mr-1" />Pilih Berkas</label>
-    <input type="file" class="hidden" @change="handleFileChange($event, 'file_cover')" accept="image/*" />
-    <span class="text-[10px] text-gray-400 mt-2" v-if="form.file_cover">{{ form.file_cover.name }}</span>
+    <label class="mt-3 px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"><Icon icon="solar:upload-minimalistic-bold" class="w-4 h-4 inline-block mr-1" />Pilih Berkas<input type="file" class="hidden" @change="handleFileChange($event, 'file_cover')" accept="image/*" /></label>
+    <span class="text-[10px] text-gray-400 mt-2 truncate max-w-full" v-if="form.file_cover">{{ form.file_cover.name }}</span>
     <span class="text-[10px] text-gray-300 dark:text-gray-600 mt-2" v-else>Belum ada berkas baru</span>
    </div>
    <div class="p-6 border-2 border-dashed border-red-200 dark:border-red-900/40 rounded-card flex flex-col items-center text-center hover:border-red-400 hover:bg-red-50/30 dark:hover:bg-red-900/10 transition-colors">
     <div class="w-14 h-14 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center mb-3"><Icon icon="solar:file-text-bold" class="w-7 h-7 text-red-500" /></div>
-    <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Dokumen Utama</span>
+    <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Laporan Lengkap</span>
     <span class="text-[11px] text-gray-400 mt-1">PDF Only (Maks 20MB)</span>
     <a v-if="getFileUrl('pdf')" :href="getFileUrl('pdf')" target="_blank" class="text-[10px] text-blue-500 font-semibold underline mt-2">Lihat File Aktif</a>
-    <label class="mt-3 px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"><Icon icon="solar:upload-minimalistic-bold" class="w-4 h-4 inline-block mr-1" />Pilih Berkas</label>
-    <input type="file" class="hidden" @change="handleFileChange($event, 'file_pdf')" accept="application/pdf" />
-    <span class="text-[10px] text-gray-400 mt-2" v-if="form.file_pdf">{{ form.file_pdf.name }}</span>
+    <label class="mt-3 px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"><Icon icon="solar:upload-minimalistic-bold" class="w-4 h-4 inline-block mr-1" />Pilih Berkas<input type="file" class="hidden" @change="handleFileChange($event, 'file_pdf')" accept="application/pdf" /></label>
+    <span class="text-[10px] text-gray-400 mt-2 truncate max-w-full" v-if="form.file_pdf">{{ form.file_pdf.name }}</span>
+    <span class="text-[10px] text-gray-300 dark:text-gray-600 mt-2" v-else>Belum ada berkas baru</span>
+   </div>
+   <div class="p-6 border border-dashed border-emerald-200 dark:border-emerald-900/40 rounded-card flex flex-col items-center text-center hover:border-emerald-400 hover:bg-emerald-50/30 dark:hover:bg-emerald-900/10 transition-colors">
+    <div class="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center mb-3"><Icon icon="solar:document-text-bold" class="w-7 h-7 text-emerald-500" /></div>
+    <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Ringkasan Eksekutif</span>
+    <span class="text-[11px] text-gray-400 mt-1">PDF, DOC, DOCX (Maks 20MB)</span>
+    <a v-if="getFileUrl('ringkasan_eksekutif')" :href="getFileUrl('ringkasan_eksekutif')" target="_blank" class="text-[10px] text-blue-500 font-semibold underline mt-2">Lihat File Aktif</a>
+    <label class="mt-3 px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"><Icon icon="solar:upload-minimalistic-bold" class="w-4 h-4 inline-block mr-1" />Pilih Berkas<input type="file" class="hidden" @change="handleFileChange($event, 'file_ringkasan_eksekutif')" accept=".doc,.docx,application/pdf" /></label>
+    <span class="text-[10px] text-gray-400 mt-2 truncate max-w-full" v-if="form.file_ringkasan_eksekutif">{{ form.file_ringkasan_eksekutif.name }}</span>
     <span class="text-[10px] text-gray-300 dark:text-gray-600 mt-2" v-else>Belum ada berkas baru</span>
    </div>
    <div class="p-6 border border-dashed border-gray-200 dark:border-gray-700 rounded-card flex flex-col items-center text-center hover:border-amber-400 hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-colors">
@@ -249,9 +306,8 @@ const submit = () => {
     <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Presentasi / Slide</span>
     <span class="text-[11px] text-gray-400 mt-1">PPT, PPTX, PDF (Maks 20MB)</span>
     <a v-if="getFileUrl('presentasi')" :href="getFileUrl('presentasi')" target="_blank" class="text-[10px] text-blue-500 font-semibold underline mt-2">Lihat File Aktif</a>
-    <label class="mt-3 px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"><Icon icon="solar:upload-minimalistic-bold" class="w-4 h-4 inline-block mr-1" />Pilih Berkas</label>
-    <input type="file" class="hidden" @change="handleFileChange($event, 'file_presentasi')" accept=".ppt,.pptx,application/pdf" />
-    <span class="text-[10px] text-gray-400 mt-2" v-if="form.file_presentasi">{{ form.file_presentasi.name }}</span>
+    <label class="mt-3 px-4 py-2 text-xs font-semibold rounded-lg border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"><Icon icon="solar:upload-minimalistic-bold" class="w-4 h-4 inline-block mr-1" />Pilih Berkas<input type="file" class="hidden" @change="handleFileChange($event, 'file_presentasi')" accept=".ppt,.pptx,application/pdf" /></label>
+    <span class="text-[10px] text-gray-400 mt-2 truncate max-w-full" v-if="form.file_presentasi">{{ form.file_presentasi.name }}</span>
     <span class="text-[10px] text-gray-300 dark:text-gray-600 mt-2" v-else>Belum ada berkas baru</span>
    </div>
    </div>

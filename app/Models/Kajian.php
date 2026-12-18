@@ -31,6 +31,8 @@ class Kajian extends Model
         'metodologi',
         'lokasi',
         'tanggal',
+        'tanggal_mulai',
+        'tanggal_selesai',
         'penanggung_jawab',
         'koordinator',
         'tim',
@@ -38,7 +40,12 @@ class Kajian extends Model
         'temuan',
         'rekomendasi',
         'implikasi',
+        'tindak_lanjut_status',
+        'tindak_lanjut_catatan',
         'status',
+        'review_note',
+        'reviewed_by',
+        'reviewed_at',
         'view_count',
         'download_count',
         'version',
@@ -54,8 +61,11 @@ class Kajian extends Model
     protected $casts = [
         'tim' => 'array',
         'tanggal' => 'date',
+        'tanggal_mulai' => 'date',
+        'tanggal_selesai' => 'date',
         'published_at' => 'datetime',
         'archived_at' => 'datetime',
+        'reviewed_at' => 'datetime',
         'view_count' => 'integer',
         'download_count' => 'integer',
         'version' => 'integer',
@@ -124,6 +134,11 @@ class Kajian extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
     public function getCoverFileAttribute()
     {
         return $this->files()->where('tipe', 'cover')->first();
@@ -134,8 +149,55 @@ class Kajian extends Model
         return $this->files()->where('tipe', 'pdf')->first();
     }
 
+    public function getRingkasanEksekutifFileAttribute()
+    {
+        return $this->files()->where('tipe', 'ringkasan_eksekutif')->first();
+    }
+
     public function getPresentasiFileAttribute()
     {
         return $this->files()->where('tipe', 'presentasi')->first();
+    }
+
+    /**
+     * Always normalize tim into a clean array of readable strings even if double-encoded JSON in DB.
+     */
+    public function getTimAttribute($value): array
+    {
+        $parsed = $value;
+        for ($i = 0; $i < 2; $i++) {
+            if (is_string($parsed)) {
+                $decoded = json_decode($parsed, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $parsed = $decoded;
+                } else {
+                    break;
+                }
+            }
+        }
+
+        if (is_string($parsed)) {
+            $trimmed = trim($parsed);
+            return $trimmed === '' ? [] : [$trimmed];
+        }
+
+        if (!is_array($parsed)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($parsed as $member) {
+            if (is_array($member)) {
+                $nama = trim((string) ($member['nama'] ?? $member['name'] ?? ''));
+                $peran = trim((string) ($member['peran'] ?? $member['role'] ?? ''));
+                if ($nama !== '') {
+                    $normalized[] = $peran !== '' ? "{$nama} ({$peran})" : $nama;
+                }
+            } elseif (is_string($member) && trim($member) !== '') {
+                $normalized[] = trim($member);
+            }
+        }
+
+        return $normalized;
     }
 }

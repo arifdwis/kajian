@@ -13,7 +13,7 @@ const handleSidebar = (state) => {
 
 onMounted(() => {
  eventBus.on('toggle-sidebar', handleSidebar);
- 
+
  // Set theme on mount
  const isDark = localStorage.getItem('darkMode') === 'true';
  document.documentElement.classList.toggle('dark', isDark);
@@ -25,22 +25,24 @@ onUnmounted(() => {
 </script>
 
 <template>
- <div class="min-h-screen flex flex-col" :style="{ backgroundColor: 'var(--color-paper)', color: 'var(--color-ink)' }">
- <Navbar />
- 
- <div class="flex flex-1 pt-16">
- <Sidebar />
- 
- <div 
- class="flex flex-col flex-1 transition-[padding] duration-300"
- :class="isCollapsed ? 'pl-16' : 'pl-64'"
- >
- <main class="flex-1 p-6 sm:p-8">
- <slot />
- </main>
- 
- <Footer />
- </div>
- </div>
+ <div class="min-h-screen flex flex-col bg-[#F3F5F2] dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+  <Navbar />
+
+  <div class="flex flex-1 pt-14">
+   <Sidebar />
+
+   <div
+    class="flex flex-col flex-1 min-w-0 transition-[padding] duration-300"
+    :class="isCollapsed ? 'pl-16' : 'pl-64'"
+   >
+    <main class="flex-1 p-4 sm:p-5">
+     <div class="w-full max-w-[1600px] mx-auto">
+      <slot />
+     </div>
+    </main>
+
+    <Footer />
+   </div>
+  </div>
  </div>
 </template>

@@ -41,7 +41,7 @@ const icon = computed(() => {
  <div class="min-h-screen bg-paper-2 dark:bg-paper-2-dark flex flex-col justify-center items-center p-6 text-center transition-colors duration-300">
  <!-- Logo -->
  <div class="mb-12 flex items-center gap-2 group">
- <img src="/img/logo-samarinda.webp" alt="Lambang Kota Samarinda" class="w-10 h-10 object-contain" />
+ <img src="/img/logo-samarinda.png" alt="Lambang Kota Samarinda" class="w-10 h-10 object-contain" />
  <div class="text-left leading-none">
  <span class="text-base font-semibold tracking-tight" style="color: var(--color-ink);">SIKAJIAN</span>
  <span class="block text-[10px] text-slate-400 font-bold tracking-wider mt-0.5">BAPPERIDA SAMARINDA</span>

@@ -28,36 +28,40 @@ class KajianController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        
+
         $query = Kajian::with(['bidang', 'jenisKajian', 'tahun', 'keywords', 'creator']);
 
-        // Scope by operator's bidang
         if ($user->hasRole('pengguna')) {
-            $query->where('bidang_id', $user->id_opd);
+            if (empty($user->id_opd)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where('bidang_id', $user->id_opd);
+            }
         }
 
-        // Apply filters
-        if ($request->has('search') && $request->search) {
+        if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('judul', 'like', "%{$search}%")
-                  ->orWhere('penanggung_jawab', 'like', "%{$search}%");
+                  ->orWhere('penanggung_jawab', 'like', "%{$search}%")
+                  ->orWhere('koordinator', 'like', "%{$search}%")
+                  ->orWhere('lokasi', 'like', "%{$search}%");
             });
         }
 
-        if ($request->has('bidang_id') && $request->bidang_id) {
+        if ($request->filled('bidang_id') && !$user->hasRole('pengguna')) {
             $query->where('bidang_id', $request->bidang_id);
         }
 
-        if ($request->has('jenis_id') && $request->jenis_id) {
+        if ($request->filled('jenis_id')) {
             $query->where('jenis_id', $request->jenis_id);
         }
 
-        if ($request->has('tahun_id') && $request->tahun_id) {
+        if ($request->filled('tahun_id')) {
             $query->where('tahun_id', $request->tahun_id);
         }
 
-        if ($request->has('status') && $request->status) {
+        if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
@@ -84,21 +88,22 @@ class KajianController extends Controller
 
     public function store(StoreKajianRequest $request)
     {
-        $data = $request->validated();
+        $data = $this->normalizeKajianData($request->validated());
         $data['uuid'] = (string) Str::uuid();
         $data['created_by'] = auth()->id();
-        $data['status'] = $request->input('status', 'draft');
+        $data['status'] = 'draft';
 
         $kajian = Kajian::create($data);
 
-        // Sync keywords
         if ($request->has('keywords')) {
-            $kajian->keywords()->sync($request->keywords);
+            $kajian->keywords()->sync($request->keywords ?? []);
         }
 
-        // Upload files
         if ($request->hasFile('file_pdf')) {
             $this->kajianService->uploadFile($kajian, $request->file('file_pdf'), 'pdf');
+        }
+        if ($request->hasFile('file_ringkasan_eksekutif')) {
+            $this->kajianService->uploadFile($kajian, $request->file('file_ringkasan_eksekutif'), 'ringkasan_eksekutif');
         }
         if ($request->hasFile('file_presentasi')) {
             $this->kajianService->uploadFile($kajian, $request->file('file_presentasi'), 'presentasi');
@@ -107,22 +112,25 @@ class KajianController extends Controller
             $this->kajianService->uploadFile($kajian, $request->file('file_cover'), 'cover');
         }
 
-        return redirect()->route('kajian.index')->with('success', 'Kajian berhasil disimpan sebagai draft.');
+        return redirect()->route('kajian.show', $kajian->uuid)->with('success', 'Kajian berhasil disimpan sebagai draft.');
     }
 
     public function show(Kajian $kajian)
     {
-        $kajian->load(['bidang', 'jenisKajian', 'tahun', 'keywords', 'files', 'galleries', 'versions.creator', 'creator']);
-        
+        $kajian->load(['bidang', 'jenisKajian', 'tahun', 'keywords', 'files', 'galleries', 'versions.creator', 'creator', 'reviewer']);
+
+        $publishMissing = $this->kajianService->validateForPublish($kajian);
+
         return Inertia::render('Backend/Kajian/Show', [
             'kajian' => $kajian,
+            'publishMissing' => $publishMissing,
         ]);
     }
 
     public function edit(Kajian $kajian)
     {
         $kajian->load(['keywords', 'files']);
-        
+
         return Inertia::render('Backend/Kajian/Edit', [
             'kajian' => $kajian,
             'bidangs' => Bidang::orderBy('nama')->get(),
@@ -134,22 +142,23 @@ class KajianController extends Controller
 
     public function update(UpdateKajianRequest $request, Kajian $kajian)
     {
-        $data = $request->validated();
-        
-        // Save version snapshot before update
+        $data = $this->normalizeKajianData($request->validated());
+        $data['updated_by'] = auth()->id();
+
         $summary = $request->input('changes_summary', 'Update data kajian');
         $this->kajianService->createVersionSnapshot($kajian, ['description' => $summary]);
 
         $kajian->update($data);
 
-        // Sync keywords
         if ($request->has('keywords')) {
-            $kajian->keywords()->sync($request->keywords);
+            $kajian->keywords()->sync($request->keywords ?? []);
         }
 
-        // Upload files if updated
         if ($request->hasFile('file_pdf')) {
             $this->kajianService->uploadFile($kajian, $request->file('file_pdf'), 'pdf');
+        }
+        if ($request->hasFile('file_ringkasan_eksekutif')) {
+            $this->kajianService->uploadFile($kajian, $request->file('file_ringkasan_eksekutif'), 'ringkasan_eksekutif');
         }
         if ($request->hasFile('file_presentasi')) {
             $this->kajianService->uploadFile($kajian, $request->file('file_presentasi'), 'presentasi');
@@ -167,9 +176,49 @@ class KajianController extends Controller
         return redirect()->route('kajian.index')->with('success', 'Kajian berhasil dihapus.');
     }
 
+    public function submitReview($uuid)
+    {
+        $kajian = Kajian::with(['files', 'keywords'])->where('uuid', $uuid)->firstOrFail();
+        $missing = $this->kajianService->validateForPublish($kajian);
+
+        if (!empty($missing)) {
+            $detail = $missing[0] . (count($missing) > 1 ? ' (+' . (count($missing) - 1) . ' syarat lainnya)' : '');
+            return redirect()->back()->with('error', 'Kajian belum dapat diajukan review. Lengkapi: ' . $detail);
+        }
+
+        $this->kajianService->submitForReview($kajian);
+        return redirect()->back()->with('success', 'Kajian berhasil diajukan untuk review admin.');
+    }
+
+    public function requestRevision(Request $request, $uuid)
+    {
+        if (!$request->user()->hasRole(['superadmin', 'admin'])) {
+            abort(403, 'Hanya Admin yang dapat mengirim catatan revisi.');
+        }
+
+        $request->validate([
+            'review_note' => 'required|string|min:5|max:1000',
+        ], [
+            'review_note.required' => 'Catatan revisi wajib diisi.',
+            'review_note.min' => 'Catatan revisi minimal 5 karakter.',
+        ]);
+
+        $kajian = Kajian::where('uuid', $uuid)->firstOrFail();
+        $this->kajianService->requestRevision($kajian, $request->review_note);
+
+        return redirect()->back()->with('success', 'Catatan revisi dikirim dan kajian dikembalikan ke draft.');
+    }
+
     public function publish($uuid)
     {
-        $kajian = Kajian::where('uuid', $uuid)->firstOrFail();
+        $kajian = Kajian::with(['files', 'keywords'])->where('uuid', $uuid)->firstOrFail();
+        $missing = $this->kajianService->validateForPublish($kajian);
+
+        if (!empty($missing)) {
+            $detail = $missing[0] . (count($missing) > 1 ? ' (+' . (count($missing) - 1) . ' syarat lainnya)' : '');
+            return redirect()->back()->with('error', 'Kajian belum dapat dipublikasikan. Lengkapi: ' . $detail);
+        }
+
         $this->kajianService->publish($kajian);
         return redirect()->back()->with('success', 'Kajian telah berhasil dipublikasikan.');
     }
@@ -188,17 +237,44 @@ class KajianController extends Controller
         return redirect()->back()->with('success', 'Kajian dikembalikan ke status draft.');
     }
 
+    public function updateFollowUp(Request $request, $uuid)
+    {
+        $request->validate([
+            'tindak_lanjut_status' => 'required|in:belum,proses,diadopsi',
+            'tindak_lanjut_catatan' => 'nullable|string|max:1000',
+        ]);
+
+        $kajian = Kajian::where('uuid', $uuid)->firstOrFail();
+        $this->kajianService->updateFollowUp(
+            $kajian,
+            $request->tindak_lanjut_status,
+            $request->tindak_lanjut_catatan
+        );
+
+        return redirect()->back()->with('success', 'Status tindak lanjut rekomendasi diperbarui.');
+    }
+
     public function uploadFile(Request $request, $uuid)
     {
         $request->validate([
             'file' => 'required|file|max:20480',
-            'tipe' => 'required|in:pdf,presentasi,cover'
+            'tipe' => 'required|in:pdf,ringkasan_eksekutif,presentasi,cover'
         ]);
 
         $kajian = Kajian::where('uuid', $uuid)->firstOrFail();
         $this->kajianService->uploadFile($kajian, $request->file('file'), $request->tipe);
 
         return redirect()->back()->with('success', 'File berhasil diupload.');
+    }
+
+    public function toggleFileVisibility($uuid, $fileId)
+    {
+        $kajian = Kajian::where('uuid', $uuid)->firstOrFail();
+        $file = KajianFile::where('id', $fileId)->where('kajian_id', $kajian->id)->firstOrFail();
+        $file->update(['is_public' => !$file->is_public]);
+
+        $label = $file->is_public ? 'Publik (terbuka umum)' : 'Terbatas (wajib login)';
+        return redirect()->back()->with('success', "Akses berkas diubah menjadi: {$label}.");
     }
 
     public function deleteFile($uuid, $fileId)
@@ -212,7 +288,7 @@ class KajianController extends Controller
     public function uploadGallery(Request $request, $uuid)
     {
         $request->validate([
-            'file' => 'required|image|mimes:jpeg,png,jpg|max:5120',
+            'file' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
             'caption' => 'nullable|string|max:255'
         ]);
 
@@ -220,5 +296,31 @@ class KajianController extends Controller
         $this->kajianService->uploadGallery($kajian, $request->file('file'), $request->caption);
 
         return redirect()->back()->with('success', 'Foto galeri berhasil ditambahkan.');
+    }
+
+    public function deleteGallery($uuid, $galleryId)
+    {
+        $kajian = Kajian::where('uuid', $uuid)->firstOrFail();
+        $gallery = KajianGallery::where('id', $galleryId)->where('kajian_id', $kajian->id)->firstOrFail();
+        $this->kajianService->deleteGallery($gallery);
+
+        return redirect()->back()->with('success', 'Foto galeri berhasil dihapus.');
+    }
+
+    protected function normalizeKajianData(array $data): array
+    {
+        if (isset($data['tim']) && is_array($data['tim'])) {
+            $data['tim'] = array_values(array_filter(array_map('trim', $data['tim']), fn ($item) => $item !== ''));
+        }
+
+        if (!empty($data['tanggal_selesai']) && empty($data['tanggal'])) {
+            $data['tanggal'] = $data['tanggal_selesai'];
+        } elseif (!empty($data['tanggal']) && empty($data['tanggal_selesai'])) {
+            $data['tanggal_selesai'] = $data['tanggal'];
+        }
+
+        unset($data['file_pdf'], $data['file_ringkasan_eksekutif'], $data['file_presentasi'], $data['file_cover'], $data['changes_summary'], $data['keywords']);
+
+        return $data;
     }
 }

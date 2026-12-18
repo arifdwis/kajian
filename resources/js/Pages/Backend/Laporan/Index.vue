@@ -10,6 +10,7 @@ const props = defineProps({
  bidangs: Array,
  jenisKajians: Array,
  tahuns: Array,
+ unassignedBidang: Boolean,
 });
 
 const search = ref(props.filters.search || '');
@@ -51,6 +52,17 @@ const exportExcel = () => {
  
  window.open(`${route('laporan.export.excel')}?${params}`, '_blank');
 };
+
+const cetakPdfRekap = () => {
+ const params = new URLSearchParams({
+ search: search.value,
+ bidang_id: bidang_id.value,
+ jenis_id: jenis_id.value,
+ tahun_id: tahun_id.value,
+ }).toString();
+
+ window.open(`${route('laporan.cetak-rekap')}?${params}`, '_blank');
+};
 </script>
 
 <template>
@@ -64,7 +76,7 @@ const exportExcel = () => {
  <h3 class="text-xl font-bold text-gray-900 dark:text-white">Laporan & Rekapitulasi Kajian</h3>
  <p class="text-xs text-gray-500 mt-1">Cetak rekapitulasi data penelitian terbit dan rekapitulasi file kajian Bapperida.</p>
  </div>
- <div class="flex gap-2">
+ <div class="flex flex-wrap gap-2">
  <Link 
  :href="route('laporan.statistik')"
  class="px-4 py-2.5 bg-gray-50 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-sm text-xs transition-colors duration-150 inline-flex items-center gap-1.5 border border-gray-200 dark:border-gray-600"
@@ -73,6 +85,13 @@ const exportExcel = () => {
  Statistik Kajian
  </Link>
  <button 
+ @click="cetakPdfRekap"
+ class="px-4 py-2.5 bg-white hover:bg-gray-50 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 font-bold rounded-sm text-xs transition-colors duration-150 inline-flex items-center gap-1.5 border border-gray-200 dark:border-gray-600"
+ >
+ <Icon icon="solar:printer-bold" class="w-4 h-4" />
+ Cetak PDF Rekap
+ </button>
+ <button 
  @click="exportExcel"
  class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-sm text-xs transition-colors duration-150 inline-flex items-center gap-1.5 "
  >
@@ -80,6 +99,15 @@ const exportExcel = () => {
  Export Excel
  </button>
  </div>
+ </div>
+
+ <!-- Alert jika pengguna belum di-assign bidang -->
+ <div v-if="unassignedBidang" class="p-4 rounded-card border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 flex items-start gap-3">
+  <Icon icon="solar:danger-triangle-bold" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+  <div class="text-xs text-amber-900 dark:text-amber-200">
+   <strong class="font-bold">Akun Anda belum terhubung ke Bidang/OPD.</strong>
+   Silakan lengkapi Asal Instansi / OPD pada halaman <Link :href="route('profile.edit')" class="underline font-semibold">Profil Saya</Link> atau hubungi Admin agar data laporan bidang Anda tampil.
+  </div>
  </div>
 
  <!-- Stats metric summary row -->

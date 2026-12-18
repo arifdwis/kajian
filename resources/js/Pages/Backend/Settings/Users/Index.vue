@@ -11,15 +11,25 @@ const toast = useToast();
 const props = defineProps({
  users: Object,
  filters: Object,
+ unassignedCount: { type: Number, default: 0 },
 });
 
 const search = ref(props.filters.search || '');
+const bidangStatus = ref(props.filters.bidang_status || '');
 
 const handleSearch = () => {
- router.get(route('settings.users.index'), { search: search.value }, {
- preserveState: true,
- preserveScroll: true,
+ router.get(route('settings.users.index'), {
+  search: search.value,
+  bidang_status: bidangStatus.value,
+ }, {
+  preserveState: true,
+  preserveScroll: true,
  });
+};
+
+const setBidangStatus = (status) => {
+ bidangStatus.value = status;
+ handleSearch();
 };
 
 const showConfirmDelete = ref(false);
@@ -55,8 +65,8 @@ const executeDeleteUser = () => {
 
  <!-- Search and Table -->
  <div class="bg-paper dark:bg-gray-800 rounded-card border border-gray-100 dark:border-gray-700 overflow-hidden p-6 space-y-4">
- <div class="flex justify-between items-center max-w-md">
- <div class="relative w-full">
+ <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+ <div class="relative w-full max-w-md">
  <Icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
  <input 
  type="text" 
@@ -65,6 +75,36 @@ const executeDeleteUser = () => {
  placeholder="Cari user (nama, email)..."
  class="w-full text-xs pl-10 pr-4 py-2.5 rounded-sm border border-gray-300 dark:border-gray-700 bg-paper dark:bg-gray-900 text-gray-900 dark:text-white"
  />
+ </div>
+
+ <div class="flex flex-wrap items-center gap-2">
+ <button
+  type="button"
+  @click="setBidangStatus('')"
+  class="px-3 py-1.5 rounded-sm text-xs font-semibold border transition-colors"
+  :class="bidangStatus === '' ? 'bg-gray-900 text-white border-gray-900 dark:bg-white dark:text-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700'"
+ >
+  Semua
+ </button>
+ <button
+  type="button"
+  @click="setBidangStatus('unassigned')"
+  class="px-3 py-1.5 rounded-sm text-xs font-semibold border transition-colors inline-flex items-center gap-1.5"
+  :class="bidangStatus === 'unassigned' ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800'"
+ >
+  Belum Ada OPD
+  <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold" :class="bidangStatus === 'unassigned' ? 'bg-white/20 text-white' : 'bg-amber-200/80 text-amber-900'">
+   {{ unassignedCount }}
+  </span>
+ </button>
+ <button
+  type="button"
+  @click="setBidangStatus('assigned')"
+  class="px-3 py-1.5 rounded-sm text-xs font-semibold border transition-colors"
+  :class="bidangStatus === 'assigned' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700'"
+ >
+  Sudah Ada OPD
+ </button>
  </div>
  </div>
 
@@ -75,12 +115,13 @@ const executeDeleteUser = () => {
  <th class="px-6 py-4">Nama</th>
  <th class="px-6 py-4">Email</th>
  <th class="px-6 py-4">Role</th>
+ <th class="px-6 py-4">Status OPD</th>
  <th class="px-6 py-4 text-right">Aksi</th>
  </tr>
  </thead>
  <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
  <tr v-if="users.data.length === 0">
- <td colspan="4" class="px-6 py-8 text-center text-gray-400">
+ <td colspan="5" class="px-6 py-8 text-center text-gray-400">
  Tidak ada data pengguna ditemukan.
  </td>
  </tr>
@@ -101,6 +142,20 @@ const executeDeleteUser = () => {
  {{ r.name }}
  </span>
  </div>
+ </td>
+ <td class="px-6 py-4">
+ <span
+  v-if="!item.id_opd"
+  class="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md inline-flex items-center gap-1"
+ >
+  Belum Ada OPD
+ </span>
+ <span
+  v-else
+  class="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md inline-flex items-center gap-1"
+ >
+  Terhubung
+ </span>
  </td>
  <td class="px-6 py-4 text-right">
  <div class="flex items-center justify-end gap-2">

@@ -10,12 +10,17 @@ class NotifikasiController extends Controller
 {
     public function index(Request $request)
     {
-        $notifications = $request->user()->notifikasis()
+        $user = $request->user();
+        $notifications = $user->notifikasis()
+            ->with(['kajian:id,uuid,judul'])
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
+        $unreadCount = $user->notifikasis()->unread()->count();
+
         return Inertia::render('Backend/Notifikasi/Index', [
-            'notifications' => $notifications
+            'notifications' => $notifications,
+            'unreadCount' => $unreadCount,
         ]);
     }
 

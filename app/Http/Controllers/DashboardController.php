@@ -34,9 +34,33 @@ class DashboardController extends Controller
             ]);
         }
 
-        // 2. Operator Bidang
+        // 2. Pengguna / Operator Bidang
         if ($user->hasRole('pengguna')) {
             $bidangId = $user->id_opd;
+            if (empty($bidangId)) {
+                return Inertia::render('Backend/DashboardOperator', [
+                    'summary' => [
+                        'total_kajian' => 0,
+                        'total_published' => 0,
+                        'total_draft' => 0,
+                        'total_review' => 0,
+                        'total_archived' => 0,
+                        'total_views' => 0,
+                        'total_downloads' => 0,
+                        'openness_percent' => 0,
+                    ],
+                    'charts' => [
+                        'per_tahun' => [],
+                        'per_bidang' => [],
+                        'per_jenis' => [],
+                        'downloads_trend' => [],
+                    ],
+                    'popularKajians' => [],
+                    'recentKajians' => [],
+                    'unassignedBidang' => true,
+                ]);
+            }
+
             $summary = $this->statsService->getSummaryStats($bidangId);
             $charts = $this->statsService->getChartsData($bidangId);
             $popular = $this->statsService->getPopularKajian($bidangId, 5);
@@ -47,11 +71,12 @@ class DashboardController extends Controller
                 'charts' => $charts,
                 'popularKajians' => $popular,
                 'recentKajians' => $recent,
+                'unassignedBidang' => false,
             ]);
         }
 
-        // 3. General Authenticated Users (ASN, Akademisi, Mahasiswa, etc.)
-        $recent = $this->statsService->getRecentKajian(null, 8);
+        // 3. General Authenticated Users
+        $recent = $this->statsService->getRecentKajian(null, 8, true);
         $popular = $this->statsService->getPopularKajian(null, 5);
 
         return Inertia::render('Backend/DashboardAsn', [

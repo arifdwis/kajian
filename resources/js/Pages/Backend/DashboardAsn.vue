@@ -17,19 +17,15 @@ const user = computed(() => page.props.auth.user);
  
  <AuthenticatedLayout>
  <div class="space-y-8">
- <!-- Top Welcome banner -->
- <div class="relative overflow-hidden rounded-card p-8" style="background: linear-gradient(135deg, #047857 0%, #065F46 100%);">
-  <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full blur-2xl" style="background: rgba(255,255,255,0.08);"></div>
-  <div class="absolute right-20 bottom-0 w-32 h-32 rounded-full blur-xl" style="background: rgba(255,255,255,0.06);"></div>
-  <div class="relative z-10 max-w-xl">
-  <span class="font-bold text-xs uppercase tracking-wider px-3 py-1 rounded-full" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25);">
+ <!-- Top Welcome Header (Clean White) -->
+ <div class="rounded-xl p-6 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 shadow-sm">
+  <span class="font-bold text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border" style="background-color: var(--color-paper-2); color: var(--color-accent); border-color: var(--color-rule);">
    Pengguna
   </span>
-  <h2 class="text-2xl font-bold mt-4 text-white">Selamat Datang, {{ user.name }}</h2>
-  <p class="text-sm mt-2 leading-relaxed" style="color: rgba(255,255,255,0.85);">
+  <h2 class="text-xl font-bold mt-2 text-gray-900 dark:text-white">Selamat Datang, {{ user.name }}</h2>
+  <p class="text-xs mt-1 text-gray-500 dark:text-gray-400">
    Akses pustaka digital kajian, rekomendasi kebijakan, riset strategis, dan data penelitian Pemerintah Kota Samarinda.
   </p>
-  </div>
  </div>
 
  <!-- Search redirection alert card -->

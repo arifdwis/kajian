@@ -22,6 +22,91 @@ body {
     height: 100%;
 }
 
+/* ---- Unified Form Controls (Samarinda civic green) ---- */
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="search"],
+input[type="date"],
+input[type="datetime-local"],
+select,
+textarea {
+    border-color: var(--color-rule);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    border-radius: var(--radius-sm);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="tel"]:focus,
+input[type="url"]:focus,
+input[type="search"]:focus,
+input[type="date"]:focus,
+input[type="datetime-local"]:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px oklch(44% 0.055 135 / 0.16);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--color-accent);
+    border-color: var(--color-rule);
+    cursor: pointer;
+}
+
+input[type="checkbox"]:focus,
+input[type="radio"]:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px oklch(44% 0.055 135 / 0.2);
+}
+
+.dark input[type="text"],
+.dark input[type="email"],
+.dark input[type="password"],
+.dark input[type="number"],
+.dark input[type="tel"],
+.dark input[type="url"],
+.dark input[type="search"],
+.dark input[type="date"],
+.dark input[type="datetime-local"],
+.dark select,
+.dark textarea {
+    border-color: var(--color-rule-dark);
+    background-color: var(--color-paper-2-dark);
+    color: var(--color-ink-dark);
+}
+
+.p-select {
+    border-color: var(--color-rule);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    min-height: 2.375rem;
+}
+
+.p-select:not(.p-disabled):hover,
+.p-select:not(.p-disabled).p-focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px oklch(44% 0.055 135 / 0.14);
+}
+
+.dark .p-select {
+    border-color: var(--color-rule-dark);
+    background-color: var(--color-paper-2-dark);
+    color: var(--color-ink-dark);
+}
+
 /* ---- Third-party component overrides ---- */
 
 .Vue-Toastification__toast {
@@ -72,7 +157,7 @@ body {
 .multiselect__tags {
     min-height: 10px;
     padding: 0.625rem 0.625rem 0.425rem 0.925rem;
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-sm);
     border: 1px solid var(--color-rule);
     background: var(--color-paper-2);
     font-size: 1rem;
@@ -90,7 +175,7 @@ span.multiselect__single {
 
 input.multiselect__input {
     padding: 0.5rem 1rem;
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-sm);
     border: 1px solid var(--color-rule);
     font-size: 1rem;
     font-weight: 400;
@@ -101,7 +186,7 @@ input.multiselect__input {
 input.multiselect__input:focus {
     outline: none;
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 2px oklch(77% 0.035 60 / 0.3);
+    box-shadow: 0 0 0 2px oklch(44% 0.055 135 / 0.25);
 }
 
 input.multiselect__input::placeholder {
@@ -159,15 +244,15 @@ input.multiselect__input::placeholder {
 }
 
 .p-togglebutton.p-togglebutton-checked {
-    background: var(--color-ink);
-    border-color: var(--color-ink);
-    color: var(--color-paper);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-ink);
 }
 
 .dark .p-togglebutton.p-togglebutton-checked {
-    background: var(--color-ink-dark);
-    border-color: var(--color-ink-dark);
-    color: var(--color-paper-dark);
+    background: var(--color-accent-dark);
+    border-color: var(--color-accent-dark);
+    color: var(--color-accent-ink-dark);
 }
 
 .vel-modal {
@@ -212,16 +297,25 @@ input.multiselect__input::placeholder {
     color: var(--color-ink-dark);
 }
 
-/* ---- Marquee (Tally-inspired) ---- */
+/* ---- Marquee ---- */
+
+.animate-marquee {
+    display: flex;
+    width: max-content;
+    animation: marquee 25s linear infinite;
+}
+
+.animate-marquee:hover {
+    animation-play-state: paused;
+}
 
 @keyframes marquee {
-    0% { transform: translateX(0); }
+    0% { transform: translateX(0%); }
     100% { transform: translateX(-50%); }
 }
 
 /* ---- ApexCharts tooltip fix ---- */
 
-/* Light Mode (Default) */
 .apexcharts-tooltip {
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
@@ -275,7 +369,6 @@ input.multiselect__input::placeholder {
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
 }
 
-/* Dark Mode (.dark class on html) */
 .dark .apexcharts-tooltip {
     background: #1e293b !important;
     border: 1px solid #334155 !important;
@@ -289,10 +382,7 @@ input.multiselect__input::placeholder {
     color: #e2e8f0 !important;
 }
 
-.dark .apexcharts-tooltip-series-group {
-    color: #e2e8f0 !important;
-}
-
+.dark .apexcharts-tooltip-series-group,
 .dark .apexcharts-tooltip-text {
     color: #e2e8f0 !important;
 }
@@ -312,7 +402,7 @@ input.multiselect__input::placeholder {
     color: #e2e8f0 !important;
 }
 
-/* ---- Page transitions (minimal) ---- */
+/* ---- Page transitions ---- */
 
 .fade-enter-active,
 .fade-leave-active {

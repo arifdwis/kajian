@@ -10,6 +10,7 @@ const toast = useToast();
 
 const props = defineProps({
  notifications: Object,
+ unreadCount: { type: Number, default: 0 },
 });
 
 const markAsRead = (uuid) => {
@@ -21,6 +22,7 @@ const markAsRead = (uuid) => {
 const showConfirm = ref(false);
 
 const markAllAsRead = () => {
+ if (props.unreadCount === 0 || props.notifications.data.length === 0) return;
  showConfirm.value = true;
 };
 
@@ -47,7 +49,8 @@ const executeMarkAllAsRead = () => {
  </div>
  <button 
  @click="markAllAsRead"
- class="inline-flex items-center gap-1.5 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-sm text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150"
+ :disabled="unreadCount === 0 || notifications.data.length === 0"
+ class="inline-flex items-center gap-1.5 px-4 py-2 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-bold rounded-sm text-xs hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150"
  >
  <Icon icon="solar:check-square-bold" class="w-4 h-4" />
  Tandai Semua Dibaca
@@ -68,20 +71,30 @@ const executeMarkAllAsRead = () => {
  class="py-4 first:pt-0 last:pb-0 flex items-start justify-between gap-4"
  :class="{ 'opacity-60': item.is_read }"
  >
- <div class="flex items-start gap-3">
+ <div class="flex items-start gap-3 min-w-0">
  <div 
  class="p-2.5 rounded-sm shrink-0"
  :class="item.is_read ? 'bg-gray-50 text-gray-450 dark:bg-gray-900/60' : 'bg-paper-2 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'"
  >
  <Icon icon="solar:bell-bold" class="w-5 h-5" />
  </div>
- <div>
+ <div class="min-w-0">
  <div class="flex items-center gap-2">
  <span class="text-xs font-semibold text-gray-950 dark:text-white">{{ item.title }}</span>
  <span v-if="!item.is_read" class="w-2 h-2 rounded-full bg-accent shrink-0"></span>
  </div>
  <p class="text-xs text-gray-550 dark:text-gray-300 mt-1 leading-relaxed">{{ item.message }}</p>
- <span class="text-[9px] text-gray-400 mt-2 block font-medium">{{ $diffForHumans(item.created_at) }}</span>
+ <div class="flex flex-wrap items-center gap-3 mt-2">
+ <span class="text-[9px] text-gray-400 font-medium">{{ $diffForHumans(item.created_at) }}</span>
+ <Link
+ v-if="item.kajian?.uuid"
+ :href="route('kajian.show', item.kajian.uuid)"
+ class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+ >
+ <Icon icon="solar:arrow-right-up-linear" class="w-3.5 h-3.5" />
+ Lihat Kajian
+ </Link>
+ </div>
  </div>
  </div>
 

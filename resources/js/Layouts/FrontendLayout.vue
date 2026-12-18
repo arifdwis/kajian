@@ -30,7 +30,7 @@ onMounted(() => {
     >
         <!-- Brand -->
         <Link href="/" class="flex items-center gap-2 shrink-0 mr-2">
-          <img src="/img/logo-samarinda.webp" alt="Lambang Kota Samarinda" class="w-[22px] h-[22px] object-contain" />
+          <img src="/img/logo-samarinda.png" alt="Lambang Kota Samarinda" class="w-[22px] h-[22px] object-contain" />
           <span class="text-[15px] font-semibold" style="font-family: var(--font-display); color: var(--color-ink); letter-spacing: -0.02em;">SIKAJIAN</span>
         </Link>
 
@@ -65,6 +65,16 @@ onMounted(() => {
             @mouseleave="if ($page.component !== 'Frontend/Portal/Search') { $event.target.style.backgroundColor = 'transparent'; $event.target.style.color = ''; }"
           >
             Pencarian
+          </Link>
+          <Link
+            :href="route('portal.statistik')"
+            class="px-3.5 py-2 text-[13px] font-medium rounded-full transition-colors"
+            :class="$page.component === 'Frontend/Portal/Statistik' ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-2)]'"
+            :style="$page.component === 'Frontend/Portal/Statistik' ? 'background-color: var(--color-paper-2); color: var(--color-ink);' : ''"
+            @mouseenter="$event.target.style.backgroundColor = 'var(--color-paper-2)'; $event.target.style.color = 'var(--color-ink)'"
+            @mouseleave="if ($page.component !== 'Frontend/Portal/Statistik') { $event.target.style.backgroundColor = 'transparent'; $event.target.style.color = ''; }"
+          >
+            Statistik
           </Link>
         </div>
 
@@ -118,6 +128,7 @@ onMounted(() => {
             <li><Link href="/" class="text-sm transition-colors hover:underline" style="color: var(--color-ink-2);">Beranda</Link></li>
             <li><Link :href="route('portal.kajian')" class="text-sm transition-colors hover:underline" style="color: var(--color-ink-2);">Daftar Kajian</Link></li>
             <li><Link :href="route('portal.search')" class="text-sm transition-colors hover:underline" style="color: var(--color-ink-2);">Pencarian</Link></li>
+            <li><Link :href="route('portal.statistik')" class="text-sm transition-colors hover:underline" style="color: var(--color-ink-2);">Statistik</Link></li>
           </ul>
         </div>
         <div>
@@ -166,7 +177,7 @@ onMounted(() => {
       <!-- Legal -->
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8">
         <div class="flex items-center gap-3">
-          <img src="/img/logo-samarinda.webp" alt="Lambang Kota Samarinda" class="w-8 h-8 object-contain" />
+          <img src="/img/logo-samarinda.png" alt="Lambang Kota Samarinda" class="w-8 h-8 object-contain" />
           <div>
             <span class="text-sm font-semibold" style="font-family: var(--font-display); color: var(--color-ink); letter-spacing: -0.02em;">SIKAJIAN</span>
             <span class="text-xs block" style="color: var(--color-ink-2);">&copy; {{ new Date().getFullYear() }} BAPPEDA Litbang Kota Samarinda</span>

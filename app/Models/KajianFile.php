@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Traits\Auditable;
 
@@ -21,7 +22,13 @@ class KajianFile extends Model
         'file_name',
         'file_size',
         'mime_type',
+        'is_public',
         'uploaded_by',
+    ];
+
+    protected $casts = [
+        'is_public' => 'boolean',
+        'file_size' => 'integer',
     ];
 
     protected $appends = ['file_url'];
@@ -38,6 +45,15 @@ class KajianFile extends Model
 
     public function getFileUrlAttribute(): string
     {
+        if (Storage::disk('public')->exists($this->file_path)) {
+            return asset('storage/' . $this->file_path);
+        }
+
+        $awsUrl = rtrim((string) config('filesystems.disks.s3.url', ''), '/');
+        if ($awsUrl !== '') {
+            return $awsUrl . '/' . ltrim($this->file_path, '/');
+        }
+
         return asset('storage/' . $this->file_path);
     }
 

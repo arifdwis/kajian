@@ -13,337 +13,315 @@ const props = defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const formatNum = (val) => Number(val || 0).toLocaleString('id-ID');
 
-// 1. Line Chart Data & Options
+// 1. Kajian per Tahun Bar Chart
+const yearBarData = computed(() => ({
+ labels: (props.charts.per_tahun || []).map(item => item.label),
+ datasets: [
+  {
+   label: 'Kajian Terbit',
+   backgroundColor: '#5B6D49',
+   hoverBackgroundColor: '#4A5A3B',
+   data: (props.charts.per_tahun || []).map(item => item.value),
+   borderRadius: 6,
+  }
+ ]
+}));
+
+const yearBarOptions = {
+ responsive: true,
+ maintainAspectRatio: false,
+ plugins: { legend: { display: false } },
+ scales: {
+  y: { grid: { color: 'rgba(156, 163, 175, 0.15)', drawBorder: false }, ticks: { color: '#6B7280', precision: 0 } },
+  x: { grid: { display: false }, ticks: { color: '#6B7280' } }
+ }
+};
+
+// 2. Line Chart: Downloads Trend
 const lineChartData = computed(() => ({
-  labels: (props.charts.downloads_trend || []).map(item => item.label),
-  datasets: [
-    {
-      label: 'Unduhan',
-      data: (props.charts.downloads_trend || []).map(item => item.value),
-      fill: false,
-      borderColor: '#3B82F6',
-      tension: 0.4,
-      pointBackgroundColor: '#3B82F6',
-      pointHoverRadius: 6
-    }
-  ]
+ labels: (props.charts.downloads_trend || []).map(item => item.label),
+ datasets: [
+  {
+   label: 'Unduhan',
+   data: (props.charts.downloads_trend || []).map(item => item.value),
+   fill: true,
+   backgroundColor: 'rgba(59, 130, 246, 0.08)',
+   borderColor: '#3B82F6',
+   tension: 0.4,
+   pointBackgroundColor: '#3B82F6',
+   pointHoverRadius: 5,
+  }
+ ]
 }));
 
 const lineChartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      display: false
-    },
-    tooltip: {
-      mode: 'index',
-      intersect: false
-    }
-  },
-  scales: {
-    y: {
-      grid: {
-        color: 'rgba(156, 163, 175, 0.15)',
-        drawBorder: false
-      },
-      ticks: {
-        color: '#9CA3AF'
-      }
-    },
-    x: {
-      grid: {
-        display: false
-      },
-      ticks: {
-        color: '#9CA3AF'
-      }
-    }
-  }
+ responsive: true,
+ maintainAspectRatio: false,
+ plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
+ scales: {
+  y: { grid: { color: 'rgba(156, 163, 175, 0.15)', drawBorder: false }, ticks: { color: '#6B7280', precision: 0 } },
+  x: { grid: { display: false }, ticks: { color: '#6B7280' } }
+ }
 };
 
-// 2. Doughnut/Donut Chart Data & Options
+// 3. Doughnut: Per Jenis
 const doughnutChartData = computed(() => ({
-  labels: (props.charts.per_jenis || []).map(item => item.label),
-  datasets: [
-    {
-      data: (props.charts.per_jenis || []).map(item => item.value),
-      backgroundColor: ['#10B981', '#F59E0B', '#EF4444', '#3B82F6', '#EC4899'],
-      hoverBackgroundColor: ['#059669', '#D97706', '#DC2626', '#2563EB', '#DB2777'],
-      borderWidth: 0
-    }
-  ]
+ labels: (props.charts.per_jenis || []).map(item => item.label),
+ datasets: [
+  {
+   data: (props.charts.per_jenis || []).map(item => item.value),
+   backgroundColor: ['#5B6D49', '#10B981', '#F59E0B', '#3B82F6', '#8B5CF6'],
+   borderWidth: 0
+  }
+ ]
 }));
 
 const doughnutChartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      position: 'bottom',
-      labels: {
-        color: '#9CA3AF',
-        boxWidth: 12,
-        font: {
-          size: 11
-        }
-      }
-    }
-  },
-  cutout: '65%'
+ responsive: true,
+ maintainAspectRatio: false,
+ plugins: {
+  legend: {
+   position: 'bottom',
+   labels: { color: '#6B7280', boxWidth: 10, font: { size: 11 } }
+  }
+ },
+ cutout: '65%'
 };
 
-// 3. Horizontal Bar Chart Data & Options
+// 4. Horizontal Bar: Per Bidang
 const barChartData = computed(() => ({
-  labels: (props.charts.per_bidang || []).map(item => item.label),
-  datasets: [
-    {
-      label: 'Jumlah Kajian',
-      backgroundColor: '#8B5CF6',
-      hoverBackgroundColor: '#7C3AED',
-      data: (props.charts.per_bidang || []).map(item => item.value),
-      borderRadius: 6
-    }
-  ]
+ labels: (props.charts.per_bidang || []).map(item => item.label),
+ datasets: [
+  {
+   label: 'Jumlah Kajian',
+   backgroundColor: '#10B981',
+   hoverBackgroundColor: '#059669',
+   data: (props.charts.per_bidang || []).map(item => item.value),
+   borderRadius: 6
+  }
+ ]
 }));
 
 const barChartOptions = {
-  indexAxis: 'y',
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      display: false
-    }
-  },
-  scales: {
-    x: {
-      grid: {
-        color: 'rgba(156, 163, 175, 0.15)',
-        drawBorder: false
-      },
-      ticks: {
-        color: '#9CA3AF',
-        precision: 0
-      }
-    },
-    y: {
-      grid: {
-        display: false
-      },
-      ticks: {
-        color: '#9CA3AF'
-      }
-    }
-  }
+ indexAxis: 'y',
+ responsive: true,
+ maintainAspectRatio: false,
+ plugins: { legend: { display: false } },
+ scales: {
+  x: { grid: { color: 'rgba(156, 163, 175, 0.15)', drawBorder: false }, ticks: { color: '#6B7280', precision: 0 } },
+  y: { grid: { display: false }, ticks: { color: '#6B7280', font: { size: 11 } } }
+ }
 };
 </script>
 
 <template>
  <Head title="Dashboard Admin" />
- 
+
  <AuthenticatedLayout>
- <div class="space-y-8">
- <!-- Top Welcome banner -->
- <div class="relative overflow-hidden rounded-card p-8" style="background: linear-gradient(135deg, var(--color-accent) 0%, oklch(35% 0.06 135) 100%);">
-  <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full blur-2xl" style="background: rgba(255,255,255,0.08);"></div>
-  <div class="absolute right-20 bottom-0 w-32 h-32 rounded-full blur-xl" style="background: rgba(255,255,255,0.06);"></div>
-  <div class="relative z-10 max-w-xl">
-  <span class="font-bold text-xs uppercase tracking-wider px-3 py-1 rounded-full" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25);">
-   Admin Bapperida
-  </span>
-  <h2 class="text-2xl font-bold mt-4 text-white">Selamat Datang Kembali, {{ user.name }}</h2>
-  <p class="text-sm mt-2 leading-relaxed" style="color: rgba(255,255,255,0.85);">
-   Kelola data penelitian, riset, dan kajian strategis Pemerintah Kota Samarinda secara terpadu melalui panel SIKAJIAN.
-  </p>
-  </div>
- </div>
+  <div class="space-y-4">
+   <!-- Clean Professional White Header -->
+   <div class="rounded-xl px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 shadow-sm">
+    <div>
+     <span class="font-bold text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border" style="background-color: var(--color-paper-2); color: var(--color-accent); border-color: var(--color-rule);">
+      Panel Admin Bapperida
+     </span>
+     <h2 class="text-xl font-bold mt-2 text-gray-900 dark:text-white">Selamat Datang, {{ user.name }}</h2>
+     <p class="text-xs mt-1 text-gray-500 dark:text-gray-400">Ringkasan data penelitian, riset, dan kajian strategis Pemerintah Kota Samarinda.</p>
+    </div>
+    <div class="flex flex-wrap gap-2 shrink-0">
+     <Link :href="route('kajian.create')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-bold text-xs transition-opacity hover:opacity-90" style="background-color: var(--color-accent); color: var(--color-accent-ink);">
+      <Icon icon="solar:add-circle-bold" class="w-4 h-4" />
+      Tambah Kajian
+     </Link>
+     <Link :href="route('laporan.statistik')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 font-bold text-xs hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+      <Icon icon="solar:chart-square-bold" class="w-4 h-4" />
+      Statistik Lengkap
+     </Link>
+    </div>
+   </div>
 
- <!-- Stats Summary Cards -->
- <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
- <!-- 1. Total Kajian -->
- <div class="bg-paper dark:bg-gray-800 rounded-card p-6 border border-gray-100 dark:border-gray-700 transition-shadow">
- <div class="flex items-center justify-between">
- <div>
- <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total Kajian</p>
- <h3 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{{ summary.total_kajian }}</h3>
- </div>
- <div class="p-3 bg-paper-2 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-sm">
- <Icon icon="solar:folder-open-bold" class="w-6 h-6" />
- </div>
- </div>
- </div>
-
- <!-- 2. Published -->
- <div class="bg-paper dark:bg-gray-800 rounded-card p-6 border border-gray-100 dark:border-gray-700 transition-shadow">
- <div class="flex items-center justify-between">
- <div>
- <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Dipublikasikan</p>
- <h3 class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ summary.total_published }}</h3>
- </div>
- <div class="p-3 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 rounded-sm">
- <Icon icon="solar:check-square-bold" class="w-6 h-6" />
- </div>
- </div>
- </div>
-
- <!-- 3. Menunggu Review -->
- <div class="bg-paper dark:bg-gray-800 rounded-card p-6 border border-gray-100 dark:border-gray-700 transition-shadow">
- <div class="flex items-center justify-between">
- <div>
- <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Menunggu Review</p>
- <h3 class="text-2xl font-bold text-amber-500 dark:text-amber-400 mt-1">{{ summary.total_review }}</h3>
- </div>
- <div class="p-3 bg-amber-50 dark:bg-amber-950/30 text-amber-500 dark:text-amber-400 rounded-sm">
- <Icon icon="solar:clock-circle-bold" class="w-6 h-6" />
- </div>
- </div>
- </div>
-
- <!-- 4. Downloads -->
- <div class="bg-paper dark:bg-gray-800 rounded-card p-6 border border-gray-100 dark:border-gray-700 transition-shadow">
- <div class="flex items-center justify-between">
- <div>
- <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total Unduhan</p>
- <h3 class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">{{ summary.total_downloads }}</h3>
- </div>
- <div class="p-3 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 rounded-sm">
- <Icon icon="solar:download-bold" class="w-6 h-6" />
- </div>
- </div>
- </div>
- </div>
-
-  <!-- Charts Section -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-    <!-- Line Chart: Downloads Trend -->
-    <div class="lg:col-span-2 bg-paper dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-card p-6">
-      <h4 class="font-bold text-gray-800 dark:text-white text-base mb-1">Tren Unduhan Kajian</h4>
-      <p class="text-xs text-gray-400 mb-6">Aktivitas download 6 bulan terakhir</p>
-      <div class="h-72 relative">
-        <Chart 
-          type="line" 
-          :data="lineChartData"
-          :options="lineChartOptions"
-          class="h-full w-full"
-        />
+   <!-- Dense KPI Strip (5 metrics aligned with DB) -->
+   <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 border border-gray-200/80 dark:border-gray-800 shadow-sm">
+     <div class="flex items-center justify-between">
+      <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total Kajian</span>
+      <div class="p-1.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+       <Icon icon="solar:folder-open-bold" class="w-4 h-4" />
       </div>
+     </div>
+     <p class="text-2xl font-bold text-gray-900 dark:text-white mt-2 tabular-nums">{{ formatNum(summary.total_kajian) }}</p>
+     <span class="text-[10px] text-gray-400">Draft: {{ formatNum(summary.total_draft) }} &middot; Arsip: {{ formatNum(summary.total_archived) }}</span>
     </div>
 
-    <!-- Pie Chart: Distribution by Jenis -->
-    <div class="bg-paper dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-card p-6 flex flex-col justify-between">
+    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 border border-gray-200/80 dark:border-gray-800 shadow-sm">
+     <div class="flex items-center justify-between">
+      <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Dipublikasikan</span>
+      <div class="p-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600">
+       <Icon icon="solar:check-square-bold" class="w-4 h-4" />
+      </div>
+     </div>
+     <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-2 tabular-nums">{{ formatNum(summary.total_published) }}</p>
+     <span class="text-[10px] text-gray-400">{{ summary.openness_percent || 0 }}% keterbukaan publik</span>
+    </div>
+
+    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 border border-gray-200/80 dark:border-gray-800 shadow-sm">
+     <div class="flex items-center justify-between">
+      <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Menunggu Review</span>
+      <div class="p-1.5 rounded-md bg-amber-50 dark:bg-amber-950/30 text-amber-500">
+       <Icon icon="solar:clock-circle-bold" class="w-4 h-4" />
+      </div>
+     </div>
+     <p class="text-2xl font-bold text-amber-500 mt-2 tabular-nums">{{ formatNum(summary.total_review) }}</p>
+     <span class="text-[10px] text-gray-400">Perlu verifikasi admin</span>
+    </div>
+
+    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 border border-gray-200/80 dark:border-gray-800 shadow-sm">
+     <div class="flex items-center justify-between">
+      <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total Kunjungan</span>
+      <div class="p-1.5 rounded-md bg-teal-50 dark:bg-teal-950/30 text-teal-600">
+       <Icon icon="solar:eye-bold" class="w-4 h-4" />
+      </div>
+     </div>
+     <p class="text-2xl font-bold text-teal-600 dark:text-teal-400 mt-2 tabular-nums">{{ formatNum(summary.total_views) }}</p>
+     <span class="text-[10px] text-gray-400">Akumulasi tayang kajian</span>
+    </div>
+
+    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 border border-gray-200/80 dark:border-gray-800 shadow-sm">
+     <div class="flex items-center justify-between">
+      <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Total Unduhan</span>
+      <div class="p-1.5 rounded-md bg-blue-50 dark:bg-blue-950/30 text-blue-600">
+       <Icon icon="solar:download-bold" class="w-4 h-4" />
+      </div>
+     </div>
+     <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-2 tabular-nums">{{ formatNum(summary.total_downloads) }}</p>
+     <span class="text-[10px] text-gray-400">Akumulasi unduh berkas</span>
+    </div>
+   </div>
+
+   <!-- Row 1 Charts: Kajian per Tahun + Persentase Jenis -->
+   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-xl p-5 shadow-sm">
+     <div class="flex items-center justify-between mb-3">
       <div>
-        <h4 class="font-bold text-gray-800 dark:text-white text-base mb-1">Persentase Jenis Kajian</h4>
-        <p class="text-xs text-gray-400 mb-6">Berdasarkan klasifikasi riset</p>
+       <h4 class="font-bold text-gray-900 dark:text-white text-sm">Kajian &amp; Riset per Tahun</h4>
+       <p class="text-[11px] text-gray-400">Distribusi jumlah publikasi terbit tiap tahun</p>
       </div>
-      <div class="h-72 flex items-center justify-center relative">
-        <Chart 
-          type="doughnut" 
-          :data="doughnutChartData"
-          :options="doughnutChartOptions"
-          class="h-full w-full"
-        />
-      </div>
+      <Link :href="route('master.tahun.index')" class="text-[11px] font-semibold text-emerald-700 hover:underline">Kelola Tahun &rarr;</Link>
+     </div>
+     <div class="h-60 relative">
+      <Chart type="bar" :data="yearBarData" :options="yearBarOptions" class="h-full w-full" />
+     </div>
     </div>
+
+    <div class="bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-xl p-5 shadow-sm flex flex-col">
+     <div class="mb-3">
+      <h4 class="font-bold text-gray-900 dark:text-white text-sm">Persentase Jenis Kajian</h4>
+      <p class="text-[11px] text-gray-400">Berdasarkan klasifikasi riset</p>
+     </div>
+     <div class="h-60 flex items-center justify-center relative">
+      <Chart type="doughnut" :data="doughnutChartData" :options="doughnutChartOptions" class="h-full w-full" />
+     </div>
+    </div>
+   </div>
+
+   <!-- Row 2 Charts: Kajian per Bidang + Tren Unduhan -->
+   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-xl p-5 shadow-sm">
+     <div class="mb-3">
+      <h4 class="font-bold text-gray-900 dark:text-white text-sm">Kajian per Bidang</h4>
+      <p class="text-[11px] text-gray-400">Jumlah publikasi terbit per rumpun bidang</p>
+     </div>
+     <div class="h-60 relative">
+      <Chart type="bar" :data="barChartData" :options="barChartOptions" class="h-full w-full" />
+     </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-xl p-5 shadow-sm">
+     <div class="mb-3">
+      <h4 class="font-bold text-gray-900 dark:text-white text-sm">Tren Aktivitas Unduhan</h4>
+      <p class="text-[11px] text-gray-400">Log unduhan 6 bulan terakhir</p>
+     </div>
+     <div class="h-60 relative">
+      <Chart type="line" :data="lineChartData" :options="lineChartOptions" class="h-full w-full" />
+     </div>
+    </div>
+   </div>
+
+   <!-- Row 3: Recent Kajians + Popular Kajians -->
+   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+     <div class="px-5 py-3.5 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/70 dark:bg-gray-800/50">
+      <div>
+       <h4 class="font-bold text-gray-900 dark:text-white text-sm">Unggahan Terbaru</h4>
+       <p class="text-[11px] text-gray-400">Daftar kajian yang baru dimasukkan sistem</p>
+      </div>
+      <Link :href="route('kajian.index')" class="text-xs font-bold text-emerald-700 hover:underline">Lihat Semua &rarr;</Link>
+     </div>
+     <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+       <thead class="bg-gray-50/70 dark:bg-gray-900/50 text-gray-400 text-[10px] font-bold uppercase tracking-wider border-b border-gray-100 dark:border-gray-800">
+        <tr>
+         <th class="px-4 py-2.5">Judul Kajian</th>
+         <th class="px-4 py-2.5">Bidang</th>
+         <th class="px-4 py-2.5">Tahun</th>
+         <th class="px-4 py-2.5">Status</th>
+         <th class="px-4 py-2.5 text-right">Aksi</th>
+        </tr>
+       </thead>
+       <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+        <tr v-for="item in recentKajians" :key="item.id" class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
+         <td class="px-4 py-2.5 font-semibold text-gray-900 dark:text-white max-w-xs truncate">{{ item.judul }}</td>
+         <td class="px-4 py-2.5 text-gray-500 truncate max-w-[160px]">{{ item.bidang?.nama }}</td>
+         <td class="px-4 py-2.5 text-gray-500 font-mono">{{ item.tahun?.tahun }}</td>
+         <td class="px-4 py-2.5">
+          <span
+           class="px-2 py-0.5 rounded-full text-[10px] font-bold border capitalize"
+           :class="{
+            'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800': item.status === 'published',
+            'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800': item.status === 'draft',
+            'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800': item.status === 'review',
+            'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-950/30 dark:text-gray-400 dark:border-gray-800': item.status === 'archived',
+           }"
+          >
+           {{ item.status }}
+          </span>
+         </td>
+         <td class="px-4 py-2.5 text-right">
+          <Link :href="route('kajian.show', item.uuid)" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-[11px] font-bold">
+           Detail
+          </Link>
+         </td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 rounded-xl p-5 shadow-sm flex flex-col">
+     <div class="mb-3 pb-2 border-b border-gray-100 dark:border-gray-800">
+      <h4 class="font-bold text-gray-900 dark:text-white text-sm">Kajian Terpopuler</h4>
+      <p class="text-[11px] text-gray-400">Paling sering diunduh</p>
+     </div>
+     <div class="space-y-2.5 flex-1">
+      <div v-for="(item, idx) in popularKajians" :key="item.id" class="flex items-start gap-2.5 pb-2.5 border-b border-gray-100 dark:border-gray-800 last:border-0 last:pb-0">
+       <span class="w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center shrink-0 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 tabular-nums">
+        {{ idx + 1 }}
+       </span>
+       <div class="min-w-0 flex-1">
+        <h5 class="text-xs font-semibold text-gray-800 dark:text-gray-200 line-clamp-1 hover:underline">
+         <Link :href="route('kajian.show', item.uuid)">{{ item.judul }}</Link>
+        </h5>
+        <p class="text-[10px] text-gray-400 mt-0.5">{{ item.tahun?.tahun }} &middot; {{ item.jenis_kajian?.nama }}</p>
+       </div>
+       <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center shrink-0 tabular-nums">
+        <Icon icon="solar:download-bold" class="w-3 h-3 mr-0.5" />{{ formatNum(item.download_count) }}
+       </span>
+      </div>
+     </div>
+    </div>
+   </div>
   </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-    <!-- Bar Chart: Bidang Distribution -->
-    <div class="lg:col-span-2 bg-paper dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-card p-6">
-      <h4 class="font-bold text-gray-800 dark:text-white text-base mb-1">Kajian per Bidang</h4>
-      <p class="text-xs text-gray-400 mb-6">Jumlah publikasi terbit per unit</p>
-      <div class="h-72 relative">
-        <Chart 
-          type="bar" 
-          :data="barChartData"
-          :options="barChartOptions"
-          class="h-full w-full"
-        />
-      </div>
-    </div>
-
- <!-- Popular list -->
- <div class="bg-paper dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-card p-6 flex flex-col justify-between">
- <div>
- <h4 class="font-bold text-gray-800 dark:text-white text-base mb-1">Kajian Terpopuler</h4>
- <p class="text-xs text-gray-400 mb-6">Paling sering diunduh oleh pemohon</p>
- </div>
- <div class="flex-1 overflow-y-auto space-y-4 max-h-[280px]">
- <div v-for="item in popularKajians" :key="item.id" class="flex items-start gap-3 border-b border-gray-50 dark:border-gray-700 pb-3 last:border-0 last:pb-0">
- <div class="p-2 bg-paper-2 dark:bg-blue-900/20 text-blue-600 rounded-sm shrink-0">
- <Icon icon="solar:file-text-bold" class="w-5 h-5" />
- </div>
- <div class="min-w-0 flex-1">
- <h5 class="text-xs font-bold text-gray-800 dark:text-gray-200 line-clamp-1 hover:underline">
- <Link :href="route('kajian.show', item.uuid)">{{ item.judul }}</Link>
- </h5>
- <p class="text-[10px] text-gray-400 mt-0.5">{{ item.tahun?.tahun }} • {{ item.jenis_kajian?.nama }}</p>
- </div>
- <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center shrink-0">
- <Icon icon="solar:download-bold" class="w-3.5 h-3.5 mr-1" />
- {{ item.download_count }}
- </span>
- </div>
- </div>
- </div>
- </div>
-
- <!-- Recent list Table -->
- <div class="bg-paper dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-card overflow-hidden ">
- <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/50">
- <div>
- <h4 class="font-bold text-gray-800 dark:text-white text-base">Unggahan Terbaru</h4>
- <p class="text-xs text-gray-400 mt-0.5">Daftar kajian yang baru dimasukkan sistem</p>
- </div>
- <Link :href="route('kajian.index')" class="text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors">
- Lihat Semua
- </Link>
- </div>
- <div class="overflow-x-auto">
- <table class="w-full text-left text-sm">
- <thead class="bg-gray-50/70 dark:bg-gray-900/50 text-gray-400 text-xs font-semibold uppercase tracking-wider">
- <tr>
- <th class="px-6 py-4">Judul Kajian</th>
- <th class="px-6 py-4">Bidang</th>
- <th class="px-6 py-4">Tahun</th>
- <th class="px-6 py-4">Status</th>
- <th class="px-6 py-4 text-right">Aksi</th>
- </tr>
- </thead>
- <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
- <tr v-for="item in recentKajians" :key="item.id" class="hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
- <td class="px-6 py-4 font-semibold text-gray-900 dark:text-white max-w-sm truncate">
- {{ item.judul }}
- </td>
- <td class="px-6 py-4 text-gray-500">{{ item.bidang?.nama }}</td>
- <td class="px-6 py-4 text-gray-500">{{ item.tahun?.tahun }}</td>
- <td class="px-6 py-4">
- <span 
- class="px-2.5 py-1 rounded-full text-xs font-bold border"
- :class="{
- 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800': item.status === 'published',
- 'bg-paper-2 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800': item.status === 'draft',
- 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800': item.status === 'review',
- 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-950/30 dark:text-gray-400 dark:border-gray-800': item.status === 'archived',
- }"
- >
- {{ item.status }}
- </span>
- </td>
- <td class="px-6 py-4 text-right">
- <Link 
- :href="route('kajian.show', item.uuid)" 
- class="px-3 py-1.5 bg-gray-100 hover:bg-paper-2 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 hover:text-blue-600 rounded-sm transition-colors duration-150 inline-flex items-center text-xs font-bold"
- >
- Detail
- </Link>
- </td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- </div>
  </AuthenticatedLayout>
 </template>
